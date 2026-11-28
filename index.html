@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Merry Christmas · christmas-tree-v17.6</title>
+<meta name="description" content="纯 CSS + Canvas 手写圣诞树，无外部依赖，圣诞快乐。" />
+<style>
+  :root {
+    --pine-dark: #0f5c1a;
+    --pine: #16850c;
+    --pine-light: #2fae1c;
+    --gold: #f6d365;
+    --red: #ed0000;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+  }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 0%, #123a63 0%, rgba(18, 58, 99, 0) 60%),
+      radial-gradient(ellipse 60% 50% at 50% 100%, #0a2a49 0%, rgba(10, 42, 73, 0) 65%),
+      linear-gradient(180deg, #05070f 0%, #071427 45%, #04101d 100%);
+    font-family: Georgia, "Times New Roman", "Songti SC", serif;
+    color: #fff;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* 背景星空 */
+  .sky {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      radial-gradient(1.6px 1.6px at 12% 22%, rgba(255,255,255,.85) 50%, transparent 51%),
+      radial-gradient(1.2px 1.2px at 28% 64%, rgba(255,255,255,.6) 50%, transparent 51%),
+      radial-gradient(1.8px 1.8px at 44% 12%, rgba(255,255,255,.9) 50%, transparent 51%),
+      radial-gradient(1.2px 1.2px at 63% 38%, rgba(255,255,255,.55) 50%, transparent 51%),
+      radial-gradient(1.6px 1.6px at 78% 18%, rgba(255,255,255,.8) 50%, transparent 51%),
+      radial-gradient(1.2px 1.2px at 88% 56%, rgba(255,255,255,.6) 50%, transparent 51%),
+      radial-gradient(1.4px 1.4px at 8% 82%, rgba(255,255,255,.65) 50%, transparent 51%),
+      radial-gradient(1.4px 1.4px at 34% 92%, rgba(255,255,255,.5) 50%, transparent 51%),
+      radial-gradient(1.6px 1.6px at 56% 78%, rgba(255,255,255,.7) 50%, transparent 51%),
+      radial-gradient(1.2px 1.2px at 92% 88%, rgba(255,255,255,.55) 50%, transparent 51%);
+    animation: twinkleStars 5s ease-in-out infinite alternate;
+  }
+
+  @keyframes twinkleStars {
+    from { opacity: .55; }
+    to   { opacity: 1; }
+  }
+
+  /* 雪花画布 */
+  #snow {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .stage {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 6vh 4vw;
+    text-align: center;
+  }
+
+  .header {
+    margin: 0 0 4px;
+    font-size: clamp(22px, 4.2vw, 40px);
+    letter-spacing: .12em;
+    font-weight: 700;
+    background: linear-gradient(180deg, #ffffff 0%, #ffe9b0 45%, #f6c453 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 18px rgba(246, 196, 83, .45));
+  }
+
+  .subtitle {
+    margin: 0 0 10px;
+    font-size: clamp(10px, 1.4vw, 12px);
+    letter-spacing: .35em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, .55);
+  }
+
+  /* 树整体 */
+  .tree {
+    position: relative;
+    width: 280px;
+    height: 442px;
+    /* 移动端等比缩放 */
+    --k: 1;
+    transform: scale(var(--k));
+    transform-origin: top center;
+    margin-bottom: 0;
+    cursor: pointer;
+    animation: sway 7s ease-in-out infinite;
+  }
+
+  @keyframes sway {
+    0%, 100% { rotate: -0.5deg; }
+    50%      { rotate: 0.5deg; }
+  }
+
+  .tree.dizzy {
+    animation: spin 1.2s ease-in-out 1;
+  }
+
+  @keyframes spin {
+    0%   { rotate: 0deg; }
+    35%  { rotate: 12deg; }
+    70%  { rotate: -9deg; }
+    100% { rotate: 0deg; }
+  }
+
+  /* 星星 */
+  .star {
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    width: 68px;
+    height: 68px;
+    margin-left: -34px;
+    background: radial-gradient(circle at 50% 45%, #fffdf3, #ffe07a 45%, #e7c400 100%);
+    clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%,
+                       50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+    z-index: 5;
+    animation: pop 2.4s ease-in-out infinite alternate,
+               starGlow 2.4s ease-in-out infinite alternate;
+  }
+
+  @keyframes pop {
+    from { transform: scale(.92); }
+    to   { transform: scale(1.06); }
+  }
+
+  @keyframes starGlow {
+    from { filter: drop-shadow(0 0 6px rgba(255, 214, 102, .55)); }
+    to   { filter: drop-shadow(0 0 26px rgba(255, 214, 102, .95)); }
+  }
+
+  /* 树冠 */
+  .treeBody {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .treeBody .layer {
+    position: absolute;
+    clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+    background:
+      linear-gradient(160deg, rgba(255, 255, 255, .18) 0%, rgba(255, 255, 255, 0) 38%),
+      linear-gradient(180deg, var(--pine-light) 0%, var(--pine) 52%, var(--pine-dark) 100%);
+  }
+
+  .layer1 { width: 150px; height: 120px; top: 58px;  left: 65px; z-index: 1; }
+  .layer2 { width: 200px; height: 150px; top: 132px; left: 40px; z-index: 2; }
+  .layer3 { width: 260px; height: 170px; top: 232px; left: 10px; z-index: 3; }
+
+  /* 树干 */
+  .trunk {
+    position: absolute;
+    top: 384px;
+    left: 50%;
+    width: 46px;
+    height: 58px;
+    margin-left: -23px;
+    background: linear-gradient(180deg, #8c370f 0%, #6b2a0c 60%, #4a1c07 100%);
+    border-radius: 0 0 6px 6px;
+    z-index: 0;
+    box-shadow: 0 0 22px rgba(0, 0, 0, .45);
+  }
+
+  /* 彩球 */
+  .orb {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    z-index: 4;
+    animation: lights 2.2s ease-in-out infinite;
+    will-change: box-shadow, transform;
+  }
+
+  @keyframes lights {
+    0%, 100% {
+      box-shadow: 0 0 6px 2px rgba(255, 255, 255, .55), inset 0 -4px 8px rgba(0, 0, 0, .35);
+      transform: scale(1);
+    }
+    50% {
+      box-shadow: 0 0 22px 8px rgba(255, 255, 255, .9), inset 0 -4px 8px rgba(0, 0, 0, .3);
+      transform: scale(1.06);
+    }
+  }
+
+  .orb.red    { background: radial-gradient(circle at 35% 30%, #ff9a9a, #ed0000 70%); }
+  .orb.gold   { background: radial-gradient(circle at 35% 30%, #fff3c4, #e7c400 70%); }
+  .orb.blue   { background: radial-gradient(circle at 35% 30%, #a9d8ff, #1470c8 70%); }
+  .orb.green  { background: radial-gradient(circle at 35% 30%, #b8f7a5, #17952b 70%); }
+  .orb.purple { background: radial-gradient(circle at 35% 30%, #e2b8ff, #8217c8 70%); }
+
+  .o1 { top: 116px; left: 50%;   animation-delay: .0s; }
+  .o2 { top: 136px; left: 41.8%; animation-delay: .9s; }
+  .o3 { top: 148px; left: 59.6%; animation-delay: .45s; }
+  .o4 { top: 188px; left: 42.9%; animation-delay: 1.3s; }
+  .o5 { top: 196px; left: 57.5%; animation-delay: .2s; }
+  .o6 { top: 240px; left: 34.3%; animation-delay: 1.6s; }
+  .o7 { top: 246px; left: 66.4%; animation-delay: .7s; }
+  .o8 { top: 288px; left: 50%;   animation-delay: 1.9s; }
+  .o9 { top: 330px; left: 31.4%; animation-delay: 1.1s; }
+  .o10{ top: 336px; left: 68.9%; animation-delay: .35s; }
+  .o11{ top: 372px; left: 25%;   animation-delay: 1.5s; }
+  .o12{ top: 376px; left: 74.3%; animation-delay: .6s; }
+
+  /* 树下雪地 */
+  .ground {
+    position: relative;
+    width: min(560px, 86vw);
+    height: 46px;
+    margin-top: -14px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 20%, rgba(220, 240, 255, .35) 0%, rgba(220, 240, 255, .10) 45%, rgba(220, 240, 255, 0) 72%);
+    filter: blur(1px);
+    z-index: 1;
+  }
+
+  /* 音频按钮 */
+  .music {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    z-index: 6;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", sans-serif;
+    font-size: 13px;
+    letter-spacing: .06em;
+    color: rgba(255, 255, 255, .82);
+    background: rgba(255, 255, 255, .08);
+    border: 1px solid rgba(255, 255, 255, .18);
+    border-radius: 999px;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    transition: background .25s, color .25s, transform .25s;
+  }
+
+  .music:hover { background: rgba(255, 255, 255, .16); color: #fff; transform: translateY(-1px); }
+  .music.on { color: #ffd76a; border-color: rgba(255, 215, 106, .45); }
+
+  .hint {
+    margin-top: 14px;
+    font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", sans-serif;
+    font-size: 12px;
+    letter-spacing: .1em;
+    color: rgba(255, 255, 255, .38);
+  }
+
+  @media (max-width: 760px) {
+    .tree { --k: .8; height: 356px; }
+    .ground { width: 78vw; }
+  }
+
+  @media (max-width: 460px) {
+    .tree { --k: .66; height: 294px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sky, .tree, .star, .orb, .layer { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="sky" aria-hidden="true"></div>
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<main class="stage">
+  <h1 class="header">Merry Christmas</h1>
+  <p class="subtitle">christmas-tree · v17.6</p>
+
+  <div class="tree" id="tree" title="点我一下">
+    <div class="star" aria-hidden="true"></div>
+
+    <div class="treeBody">
+      <div class="layer layer1"></div>
+      <div class="layer layer2"></div>
+      <div class="layer layer3"></div>
+
+      <div class="orb red o1"></div>
+      <div class="orb gold o2"></div>
+      <div class="orb blue o3"></div>
+      <div class="orb green o4"></div>
+      <div class="orb red o5"></div>
+      <div class="orb gold o6"></div>
+      <div class="orb purple o7"></div>
+      <div class="orb blue o8"></div>
+      <div class="orb gold o9"></div>
+      <div class="orb red o10"></div>
+      <div class="orb green o11"></div>
+      <div class="orb red o12"></div>
+    </div>
+
+    <div class="trunk"></div>
+  </div>
+
+  <div class="ground" aria-hidden="true"></div>
+  <p class="hint">点一下圣诞树，它会晃起来 🎄</p>
+</main>
+
+<button class="music" id="music" type="button" aria-pressed="false">♪ 播放圣诞铃声</button>
+
+<script>
+/* ---------- 飘雪 ---------- */
+(function () {
+  const canvas = document.getElementById('snow');
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, flakes = [], raf = null;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    build();
+  }
+
+  function build() {
+    const count = Math.round(Math.min(140, Math.max(45, (W * H) / 14000)));
+    flakes = Array.from({ length: count }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: 1 + Math.random() * 2.6,
+      vy: 0.4 + Math.random() * 1.1,
+      vx: (Math.random() - 0.5) * 0.6,
+      a: 0.35 + Math.random() * 0.55,
+      phase: Math.random() * Math.PI * 2
+    }));
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    for (const f of flakes) {
+      f.phase += 0.01;
+      f.x += f.vx + Math.sin(f.phase) * 0.35;
+      f.y += f.vy;
+      if (f.y - f.r > H) { f.y = -f.r * 2; f.x = Math.random() * W; }
+      if (f.x < -10) f.x = W + 10;
+      if (f.x > W + 10) f.x = -10;
+
+      ctx.beginPath();
+      ctx.fillStyle = 'rgba(255,255,255,' + f.a + ')';
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    raf = requestAnimationFrame(draw);
+  }
+
+  resize();
+  window.addEventListener('resize', resize, { passive: true });
+  if (reduce) {
+    // 静态一层雪，给不喜欢的用户
+    ctx.clearRect(0, 0, W, H);
+    for (const f of flakes) {
+      ctx.beginPath();
+      ctx.fillStyle = 'rgba(255,255,255,' + f.a + ')';
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    draw();
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { cancelAnimationFrame(raf); raf = null; }
+    else if (!raf && !reduce) draw();
+  });
+})();
+
+/* ---------- 点树摇晃 ---------- */
+(function () {
+  const tree = document.getElementById('tree');
+  tree.addEventListener('click', () => {
+    tree.classList.remove('dizzy');
+    void tree.offsetWidth;
+    tree.classList.add('dizzy');
+  });
+  tree.addEventListener('animationend', (e) => {
+    if (e.animationName === 'spin') tree.classList.remove('dizzy');
+  });
+})();
+
+/* ---------- 圣诞铃声（WebAudio，无外部音频） ---------- */
+(function () {
+  const btn = document.getElementById('music');
+  let actx = null, timer = null, playing = false;
+
+  // Jingle Bells 主旋律（音符 → 频率）
+  const seq = [
+    ['E5', .5], ['E5', .5], ['E5', 1],
+    ['E5', .5], ['E5', .5], ['E5', 1],
+    ['E5', .5], ['G5', .5], ['C5', .75], ['D5', .25], ['E5', 2],
+    ['F5', .5], ['F5', .5], ['F5', .75], ['F5', .25],
+    ['F5', .5], ['E5', .5], ['E5', .5], ['E5', .25], ['E5', .25],
+    ['E5', .5], ['D5', .5], ['D5', .5], ['E5', .5], ['D5', 1], ['G5', 1]
+  ];
+  const freq = { C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.66, G5: 783.99, A5: 880 };
+
+  function note(name, dur, when) {
+    const o = actx.createOscillator();
+    const g = actx.createGain();
+    o.type = 'triangle';
+    o.frequency.value = freq[name] || 660;
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(0.14, when + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur * 0.95);
+    o.connect(g).connect(actx.destination);
+    o.start(when);
+    o.stop(when + dur + 0.02);
+  }
+
+  function loop() {
+    let t = actx.currentTime + 0.1;
+    seq.forEach(([n, d]) => { note(n, d, t); t += d; });
+    const total = seq.reduce((s, [, d]) => s + d, 0);
+    timer = setTimeout(loop, total * 1000);
+  }
+
+  btn.addEventListener('click', async () => {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') await actx.resume();
+
+    playing = !playing;
+    btn.classList.toggle('on', playing);
+    btn.setAttribute('aria-pressed', String(playing));
+    btn.textContent = playing ? '♪ 铃声播放中' : '♪ 播放圣诞铃声';
+
+    if (playing) loop();
+    else { clearTimeout(timer); timer = null; }
+  });
+})();
+</script>
+</body>
+</html>
